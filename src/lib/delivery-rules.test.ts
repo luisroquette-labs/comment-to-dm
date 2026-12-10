@@ -27,3 +27,18 @@ describe("REGRESSÃO: gravação de 'delivered' é verificada e repetida", () =>
     expect(write).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("REGRESSÃO: erro permanente da Meta ficava dias sem resposta", () => {
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  const createdAt = new Date(now - 60_000).toISOString();
+  it("551 (person cannot receive messages) fails at once and posts the failure reply", () => {
+    expect(failureOutcome({ attempts: 1, createdAt, now, code: 551 })).toEqual({ status: "failed", postFailReply: true });
+  });
+  it("10/2534022 (private-reply window closed) fails at once", () => {
+    expect(failureOutcome({ attempts: 1, createdAt, now, code: 10, subcode: 2534022 })).toEqual({ status: "failed", postFailReply: true });
+  });
+  it("plain code 10 (permission) and 190 (token) keep retrying: the account must be fixed, not the lead", () => {
+    expect(failureOutcome({ attempts: 1, createdAt, now, code: 10 }).status).toBe("commented");
+    expect(failureOutcome({ attempts: 1, createdAt, now, code: 190 }).status).toBe("commented");
+  });
+});

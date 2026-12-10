@@ -39,7 +39,7 @@ export async function saveSetupAction(formData: FormData) {
     values.ig_user_id = me.data.user_id;
     values.ig_username = me.data.username;
     values.ig_token_refreshed_at = new Date().toISOString();
-    const sub = await subscribeApp(values.ig_access_token);
+    const sub = await subscribeApp(values.ig_access_token, me.data.user_id);
     if (sub.ok) values.ig_subscribed_at = new Date().toISOString();
     else message = `subscribe failed: ${sub.error}`;
   }
@@ -65,6 +65,7 @@ function campaignFields(formData: FormData) {
     vault_description: get("vault_description"),
     brand_color: get("brand_color") || "#111827",
     webhook_url: get("webhook_url") || null,
+    ask_whatsapp: formData.get("ask_whatsapp") === "on",
     status: get("status") || "active",
   };
 }

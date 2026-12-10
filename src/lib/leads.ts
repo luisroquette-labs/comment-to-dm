@@ -101,7 +101,12 @@ export async function deliver(leadIn: Lead, campaign: Campaign, baseUrl: string)
 
   const error = res.ok ? "no message_id returned" : res.error;
   const attempts = lead.attempts + 1;
-  const outcome = failureOutcome({ attempts, createdAt: lead.created_at });
+  const outcome = failureOutcome({
+    attempts,
+    createdAt: lead.created_at,
+    code: res.ok ? undefined : res.code,
+    subcode: res.ok ? undefined : res.subcode,
+  });
   await db()
     .from("leads")
     .update({ status: outcome.status, reserved_at: null, attempts, last_error: `private_reply: ${error}`.slice(0, 500) })

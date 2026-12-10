@@ -28,7 +28,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
     db().from("campaign_posts").select("media_id").eq("campaign_id", id),
     db().from("leads").select("*").eq("campaign_id", id).order("created_at", { ascending: false }).limit(100),
     db().from("captures").select("*").eq("campaign_id", id).order("created_at", { ascending: false }).limit(100),
-    s.ig_access_token ? listMedia(s.ig_access_token) : Promise.resolve(null),
+    s.ig_access_token ? listMedia(s.ig_access_token, s.ig_user_id ?? "") : Promise.resolve(null),
   ]);
   const attached = new Set((postsRes.data ?? []).map((p) => p.media_id));
   const leads = (leadsRes.data ?? []) as Lead[];

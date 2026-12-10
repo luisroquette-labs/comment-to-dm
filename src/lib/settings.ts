@@ -12,6 +12,7 @@ export type SettingKey =
   | "webhook_verify_token"
   | "webhook_verified_at"
   | "webhook_last_received_at"
+  | "webhook_last_rejected_at"
   | "webhook_signing_secret"
   | "resend_api_key"
   | "email_from"

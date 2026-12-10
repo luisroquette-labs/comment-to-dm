@@ -8,14 +8,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const { slug } = await ctx.params;
   const body = await req.json().catch(() => null);
   if (body && typeof body === "object" && (body as { website?: string }).website) return Response.json({ ok: true });
-  const v = validateCapture(body);
-  if (!v.ok) return Response.json({ ok: false, error: v.error }, { status: 400 });
   const { data: campaign } = await db().from("campaigns").select("*").eq("slug", slug).eq("status", "active").maybeSingle<Campaign>();
   if (!campaign) return Response.json({ ok: false, error: "not_found" }, { status: 404 });
+  const v = validateCapture(body, campaign.ask_whatsapp);
+  if (!v.ok) return Response.json({ ok: false, error: v.error }, { status: 400 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   const ipHash = ip ? hmacHex(process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", ip).slice(0, 32) : null;
   if ((ipHash && (await ipOverLimit(ipHash))) || (await campaignOverLimit(campaign.id))) return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
   const s = await getSettings();
-  await createCapture(campaign, v.value, t(s.locale).consent, ipHash);
+  const dict = t(s.locale);
+  await createCapture(campaign, v.value, campaign.ask_whatsapp ? dict.consent : dict.consent_email, ipHash);
   return Response.json({ ok: true });
 }

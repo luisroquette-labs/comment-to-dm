@@ -32,6 +32,7 @@ export type Campaign = {
   vault_description: string;
   brand_color: string;
   webhook_url: string | null;
+  ask_whatsapp: boolean;
   status: "active" | "paused";
   created_at: string;
 };

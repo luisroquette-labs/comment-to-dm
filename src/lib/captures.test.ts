@@ -23,3 +23,13 @@ describe("validateCapture", () => {
     expect(r.ok && r.value.leadId).toBe(null);
   });
 });
+
+describe("campanha sem WhatsApp", () => {
+  const base = { name: "Ana", email: "ana@example.com", consent: true };
+  it("accepts a capture without WhatsApp when the campaign does not ask for it", () => {
+    expect(validateCapture(base, false)).toMatchObject({ ok: true, value: { whatsapp: "" } });
+  });
+  it("still requires WhatsApp by default", () => {
+    expect(validateCapture(base)).toEqual({ ok: false, error: "whatsapp" });
+  });
+});

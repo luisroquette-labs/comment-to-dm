@@ -12,10 +12,10 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/c/
   const dict = t(s.locale);
   const { data: campaign } = await db()
     .from("campaigns")
-    .select("id,slug,vault_title,vault_description,brand_color")
+    .select("id,slug,vault_title,vault_description,brand_color,ask_whatsapp")
     .eq("slug", slug)
     .eq("status", "active")
-    .maybeSingle<Pick<Campaign, "id" | "slug" | "vault_title" | "vault_description" | "brand_color">>();
+    .maybeSingle<Pick<Campaign, "id" | "slug" | "vault_title" | "vault_description" | "brand_color" | "ask_whatsapp">>();
   if (!campaign) {
     return <main className="flex min-h-screen items-center justify-center p-6 text-zinc-600">{dict.not_found}</main>;
   }
@@ -32,7 +32,7 @@ export default async function VaultPage({ params, searchParams }: PageProps<"/c/
         <div className="mb-4 text-4xl" aria-hidden>🎁</div>
         <h1 className="text-2xl font-semibold">{campaign.vault_title}</h1>
         {campaign.vault_description && <p className="mt-2 whitespace-pre-line text-zinc-600">{campaign.vault_description}</p>}
-        <VaultForm slug={campaign.slug} leadId={leadId} utm={utm} color={campaign.brand_color} dict={dict} />
+        <VaultForm slug={campaign.slug} leadId={leadId} utm={utm} color={campaign.brand_color} askWhatsapp={campaign.ask_whatsapp} dict={dict} />
       </div>
     </main>
   );

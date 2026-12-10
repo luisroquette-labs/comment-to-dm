@@ -23,9 +23,12 @@ create table if not exists campaigns (
   vault_description text not null default '',
   brand_color text not null default '#111827' check (brand_color ~ '^#[0-9a-fA-F]{6}$'),
   webhook_url text check (webhook_url is null or webhook_url ~ '^https://'),
+  ask_whatsapp boolean not null default true,
   status text not null default 'active' check (status in ('active', 'paused')),
   created_at timestamptz not null default now()
 );
+
+alter table campaigns add column if not exists ask_whatsapp boolean not null default true;
 
 create table if not exists campaign_posts (
   media_id text primary key,

@@ -7,7 +7,7 @@ const MAX_ATTEMPTS = 10;
 
 export type CaptureInput = { name: string; email: string; whatsapp: string; leadId: string | null; utm: Record<string, string> };
 
-export function validateCapture(body: unknown): { ok: true; value: CaptureInput } | { ok: false; error: string } {
+export function validateCapture(body: unknown, askWhatsapp = true): { ok: true; value: CaptureInput } | { ok: false; error: string } {
   const b = (body ?? {}) as Record<string, unknown>;
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
   const name = str(b.name, 80);
@@ -15,7 +15,7 @@ export function validateCapture(body: unknown): { ok: true; value: CaptureInput 
   const whatsapp = str(b.whatsapp, 25).replace(/[^\d+]/g, "");
   if (name.length < 2) return { ok: false, error: "name" };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: "email" };
-  if (whatsapp.replace(/\D/g, "").length < 10) return { ok: false, error: "whatsapp" };
+  if (askWhatsapp && whatsapp.replace(/\D/g, "").length < 10) return { ok: false, error: "whatsapp" };
   if (b.consent !== true) return { ok: false, error: "consent" };
   const leadId = typeof b.l === "string" && /^[0-9a-f-]{36}$/i.test(b.l) ? b.l : null;
   const utmIn = (b.utm ?? {}) as Record<string, unknown>;
