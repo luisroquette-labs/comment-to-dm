@@ -1,3 +1,4 @@
+import { requireLogin } from "@/lib/auth";
 import { headers } from "next/headers";
 import { ensureGeneratedSecrets } from "@/lib/settings";
 import { ui } from "@/lib/ui-text";
@@ -24,6 +25,7 @@ function Copy({ label, value }: { label: string; value: string }) {
 }
 
 export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
+  await requireLogin();
   const sp = await searchParams;
   const s = await ensureGeneratedSecrets();
   const tx = ui(s.locale);

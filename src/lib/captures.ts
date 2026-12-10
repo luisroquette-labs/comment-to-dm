@@ -1,6 +1,6 @@
 import "server-only";
 import { db, type Campaign, type Capture } from "./db";
-import { getSettings, type SettingKey } from "./settings";
+import { ensureGeneratedSecrets, getSettings, type SettingKey } from "./settings";
 import { hmacHex, render } from "./crypto";
 
 const MAX_ATTEMPTS = 10;
@@ -59,8 +59,9 @@ export async function sendPrizeEmail(capture: Capture, campaign: Campaign, s: Pa
     .eq("id", capture.id);
 }
 
-export async function sendDestinationWebhook(capture: Capture, campaign: Campaign, s: Partial<Record<SettingKey, string>>): Promise<void> {
+export async function sendDestinationWebhook(capture: Capture, campaign: Campaign, settings: Partial<Record<SettingKey, string>>): Promise<void> {
   if (!campaign.webhook_url) return;
+  const s = settings.webhook_signing_secret ? settings : await ensureGeneratedSecrets();
   const { data: lead } = capture.lead_id
     ? await db().from("leads").select("commenter_username").eq("id", capture.lead_id).maybeSingle()
     : { data: null };
@@ -82,7 +83,7 @@ export async function sendDestinationWebhook(capture: Capture, campaign: Campaig
   try {
     const res = await fetch(campaign.webhook_url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Comment-To-DM-Signature": `sha256=${hmacHex(s.webhook_signing_secret ?? "", body)}` },
+      headers: { "Content-Type": "application/json", "X-Comment-To-DM-Signature": `sha256=${hmacHex(s.webhook_signing_secret!, body)}` },
       body,
       signal: AbortSignal.timeout(15000),
     });
@@ -99,6 +100,14 @@ export async function sendDestinationWebhook(capture: Capture, campaign: Campaig
 
 const IP_LIMIT = 5;
 const IP_WINDOW_MS = 10 * 60 * 1000;
+
+const CAMPAIGN_HOURLY_CAP = 300;
+
+export async function campaignOverLimit(campaignId: string): Promise<boolean> {
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count } = await db().from("captures").select("id", { count: "exact", head: true }).eq("campaign_id", campaignId).gte("created_at", since);
+  return (count ?? 0) >= CAMPAIGN_HOURLY_CAP;
+}
 
 export async function ipOverLimit(ipHash: string): Promise<boolean> {
   const since = new Date(Date.now() - IP_WINDOW_MS).toISOString();

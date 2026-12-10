@@ -4,10 +4,10 @@ import { getSettings, ownedHandles } from "./settings";
 import { matchesTrigger } from "./trigger";
 import { render } from "./crypto";
 import { replyToComment, sendPrivateReply } from "./instagram";
+import { PRIVATE_REPLY_WINDOW_MS, failureOutcome, retryWrite } from "./delivery-rules";
 
-export const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const RESERVATION_MS = 2 * 60 * 1000;
-const MAX_ATTEMPTS = 30;
+const STUCK_RESERVATION = "2999-01-01T00:00:00Z";
 
 export type CommentEvent = {
   igUserId: string;
@@ -79,10 +79,18 @@ export async function deliver(leadIn: Lead, campaign: Campaign, baseUrl: string)
   const res = await sendPrivateReply(token, s.ig_user_id, lead.comment_id, text);
 
   if (res.ok && res.data.message_id) {
-    await db()
-      .from("leads")
-      .update({ status: "delivered", delivered_message_id: res.data.message_id, delivered_at: new Date().toISOString(), reserved_at: null, last_error: null, attempts: lead.attempts + 1 })
-      .eq("id", lead.id);
+    const messageId = res.data.message_id;
+    const saved = await retryWrite(() =>
+      db()
+        .from("leads")
+        .update({ status: "delivered", delivered_message_id: messageId, delivered_at: new Date().toISOString(), reserved_at: null, last_error: null, attempts: lead.attempts + 1 })
+        .eq("id", lead.id),
+    );
+    if (!saved) {
+      // DM went out but the DB write failed: pin the reservation so no retry sends a second DM.
+      await db().from("leads").update({ reserved_at: STUCK_RESERVATION, last_error: `sent_unconfirmed: ${messageId}` }).eq("id", lead.id);
+      return "delivered:unconfirmed";
+    }
     if (!lead.public_reply_done) {
       const r = await replyToComment(token, lead.comment_id, campaign.reply_ok);
       if (r.ok) await db().from("leads").update({ public_reply_done: true }).eq("id", lead.id);
@@ -92,21 +100,18 @@ export async function deliver(leadIn: Lead, campaign: Campaign, baseUrl: string)
 
   const error = res.ok ? "no message_id returned" : res.error;
   const attempts = lead.attempts + 1;
-  const expired = Date.now() - new Date(lead.created_at).getTime() > PRIVATE_REPLY_WINDOW_MS;
+  const outcome = failureOutcome({ attempts, createdAt: lead.created_at });
   await db()
     .from("leads")
-    .update({
-      status: expired || attempts >= MAX_ATTEMPTS ? "failed" : "commented",
-      reserved_at: null,
-      attempts,
-      last_error: `private_reply: ${error}`.slice(0, 500),
-    })
+    .update({ status: outcome.status, reserved_at: null, attempts, last_error: `private_reply: ${error}`.slice(0, 500) })
     .eq("id", lead.id);
-  if (!lead.public_reply_done) {
-    const r = await replyToComment(token, lead.comment_id, campaign.reply_fail);
-    if (r.ok) await db().from("leads").update({ public_reply_done: true }).eq("id", lead.id);
-  }
+  if (outcome.postFailReply && !lead.public_reply_done) await postFailReply(token, lead.id, lead.comment_id, campaign.reply_fail);
   return `failed: ${error}`;
+}
+
+async function postFailReply(token: string, leadId: string, commentId: string, text: string): Promise<void> {
+  const r = await replyToComment(token, commentId, text);
+  if (r.ok) await db().from("leads").update({ public_reply_done: true }).eq("id", leadId);
 }
 
 export async function retryPendingLeads(baseUrl: string, limit = 10): Promise<{ retried: number; expired: number }> {
@@ -116,7 +121,12 @@ export async function retryPendingLeads(baseUrl: string, limit = 10): Promise<{ 
     .update({ status: "failed", last_error: "private_reply_window_expired" })
     .eq("status", "commented")
     .lt("created_at", windowStart)
-    .select("id");
+    .or(`reserved_at.is.null,reserved_at.lt.${STUCK_RESERVATION}`)
+    .select("id, comment_id, public_reply_done, campaigns(reply_fail)");
+  const token = (await getSettings()).ig_access_token;
+  for (const row of (expiredRows ?? []) as unknown as { id: string; comment_id: string; public_reply_done: boolean; campaigns: { reply_fail: string } | null }[]) {
+    if (token && !row.public_reply_done && row.campaigns) await postFailReply(token, row.id, row.comment_id, row.campaigns.reply_fail);
+  }
 
   const cooldown = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const { data: rows } = await db()

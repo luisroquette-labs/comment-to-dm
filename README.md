@@ -11,6 +11,8 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
 
 ---
 
+> **Prefer to let an AI do it?** Paste the prompt in [SETUP_WITH_AI.md](SETUP_WITH_AI.md) into Claude Code, Codex or Cursor. It runs the technical steps and only asks you to log in.
+
 ## What you need (about 45 minutes, once)
 
 | Account | Why | Cost |
@@ -38,7 +40,7 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
 2. Fill the 4 fields:
    - `SUPABASE_URL`: the Project URL from step 1.
    - `SUPABASE_SERVICE_ROLE_KEY`: the key from step 1.
-   - `ADMIN_PASSWORD`: a password you choose for the dashboard (8+ characters).
+   - `ADMIN_PASSWORD`: a password you choose for the dashboard (12+ characters).
    - `CRON_SECRET`: any long random text (for example, mash the keyboard for 30 characters).
 3. Click **Deploy** and wait ~2 minutes. Open the site address Vercel gives you (like `https://comment-to-dm-xyz.vercel.app`).
 4. Sign in with your `ADMIN_PASSWORD`. You land on **Setup**. Keep this tab open.
@@ -107,6 +109,7 @@ Header `X-Comment-To-DM-Signature: sha256=<HMAC-SHA256 of the raw body>` uses th
 - **One DM per person per campaign.** Repeated comments are ignored.
 - **Never DMs you**: your own account and any handles listed in Setup are skipped.
 - **Retries**: a failed DM is retried for up to 7 days (Instagram's limit for private replies). Retries run when new comments arrive, once a day, and when you click **Process queue now**.
+- **Abuse limits**: the vault form accepts 5 submissions per IP every 10 minutes and 300 per campaign per hour. The IP comes from `x-forwarded-for`, which is trustworthy on Vercel; behind another host, make sure your proxy sets it.
 - **Alert**: if 3+ people commented in 48h and nobody got the DM, the dashboard shows a red alert.
 
 ## Troubleshooting

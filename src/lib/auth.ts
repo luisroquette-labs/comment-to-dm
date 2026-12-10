@@ -8,7 +8,7 @@ const MAX_AGE_S = 30 * 24 * 60 * 60;
 
 function key(): string {
   const p = process.env.ADMIN_PASSWORD;
-  if (!p || p.length < 8) throw new Error("ADMIN_PASSWORD must be set (8+ characters)");
+  if (!p || p.length < 12) throw new Error("ADMIN_PASSWORD must be set (12+ characters)");
   return `ctd-session:${p}`;
 }
 

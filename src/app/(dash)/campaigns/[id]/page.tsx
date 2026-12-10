@@ -1,3 +1,4 @@
+import { requireLogin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, type Campaign, type Capture, type Lead } from "@/lib/db";
@@ -14,6 +15,7 @@ import { Notice } from "@/components/notice";
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleString() : "");
 
 export default async function CampaignPage({ params, searchParams }: PageProps<"/campaigns/[id]">) {
+  await requireLogin();
   const { id } = await params;
   const sp = await searchParams;
   const s = await getSettings();

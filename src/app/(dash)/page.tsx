@@ -1,3 +1,4 @@
+import { requireLogin } from "@/lib/auth";
 import Link from "next/link";
 import { db, type Campaign } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -8,6 +9,7 @@ import { FunnelRow } from "@/components/funnel";
 import { Notice } from "@/components/notice";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
+  await requireLogin();
   const sp = await searchParams;
   const s = await getSettings();
   const tx = ui(s.locale);

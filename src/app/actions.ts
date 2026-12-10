@@ -10,7 +10,10 @@ import { getMe, subscribeApp } from "@/lib/instagram";
 import { runMaintenance } from "@/lib/maintenance";
 
 export async function loginAction(formData: FormData) {
-  if (!checkPassword(String(formData.get("password") ?? ""))) redirect("/login?error=1");
+  if (!checkPassword(String(formData.get("password") ?? ""))) {
+    await new Promise((r) => setTimeout(r, 1500));
+    redirect("/login?error=1");
+  }
   await startSession();
   redirect("/");
 }
@@ -108,13 +111,15 @@ export async function savePostsAction(id: string, formData: FormData) {
   const { data: taken } = await db().from("campaign_posts").select("media_id,campaign_id").in("media_id", picked.length ? picked : ["-"]);
   const conflict = (taken ?? []).find((t) => t.campaign_id !== id);
   if (conflict) redirect(`/campaigns/${id}?error=${encodeURIComponent("A post can belong to only one campaign")}`);
-  await db().from("campaign_posts").delete().eq("campaign_id", id);
   if (picked.length) {
     const { error } = await db()
       .from("campaign_posts")
-      .insert(picked.map((media_id) => ({ media_id, campaign_id: id, ...(meta.get(media_id) ?? {}) })));
+      .upsert(picked.map((media_id) => ({ media_id, campaign_id: id, ...(meta.get(media_id) ?? {}) })));
     if (error) redirect(`/campaigns/${id}?error=${encodeURIComponent(error.message)}`);
   }
+  let unselected = db().from("campaign_posts").delete().eq("campaign_id", id);
+  if (picked.length) unselected = unselected.not("media_id", "in", `(${picked.map((m) => `"${m}"`).join(",")})`);
+  await unselected;
   revalidatePath(`/campaigns/${id}`);
   redirect(`/campaigns/${id}?saved=1`);
 }
