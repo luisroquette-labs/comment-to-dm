@@ -1,13 +1,19 @@
 import "server-only";
 
-// INSTAGRAM_GRAPH_URL exists only to point end-to-end tests at a mock Graph API.
-const GRAPH = process.env.INSTAGRAM_GRAPH_URL ?? "https://graph.instagram.com/v24.0";
+// INSTAGRAM_GRAPH_URL exists only to point end-to-end tests at a local mock Graph API.
+export function graphBase(override = process.env.INSTAGRAM_GRAPH_URL): string {
+  if (!override) return "https://graph.instagram.com/v24.0";
+  if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(override)) {
+    throw new Error("INSTAGRAM_GRAPH_URL may only point at localhost");
+  }
+  return override.replace(/\/$/, "");
+}
 
 export type GraphResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: number };
 
 async function call<T>(path: string, token: string, init?: RequestInit): Promise<GraphResult<T>> {
   try {
-    const res = await fetch(`${GRAPH}${path}`, {
+    const res = await fetch(`${graphBase()}${path}`, {
       ...init,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init?.headers ?? {}) },
       cache: "no-store",

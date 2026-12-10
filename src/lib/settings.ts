@@ -47,7 +47,11 @@ export async function ensureGeneratedSecrets(): Promise<Partial<Record<SettingKe
       { onConflict: "key", ignoreDuplicates: true },
     );
   if (error) throw new Error(`settings: ${error.message}`);
-  return getSettings();
+  const stored = await getSettings();
+  if (!stored.webhook_verify_token || !stored.webhook_signing_secret) {
+    throw new Error("settings: webhook secrets missing after generation");
+  }
+  return stored;
 }
 
 export function ownedHandles(s: Partial<Record<SettingKey, string>>): string[] {
