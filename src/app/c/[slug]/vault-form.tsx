@@ -3,7 +3,21 @@
 import { useState } from "react";
 import type { Dict } from "@/lib/i18n";
 
-export function VaultForm({ slug, leadId, utm, color, dict }: { slug: string; leadId: string | null; utm: Record<string, string>; color: string; dict: Dict }) {
+export function VaultForm({
+  slug,
+  leadId,
+  utm,
+  color,
+  askWhatsapp,
+  dict,
+}: {
+  slug: string;
+  leadId: string | null;
+  utm: Record<string, string>;
+  color: string;
+  askWhatsapp: boolean;
+  dict: Dict;
+}) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -51,14 +65,16 @@ export function VaultForm({ slug, leadId, utm, color, dict }: { slug: string; le
         <label className="label" htmlFor="email">{dict.email}</label>
         <input className="input" id="email" name="email" type="email" autoComplete="email" required />
       </div>
-      <div>
-        <label className="label" htmlFor="whatsapp">{dict.whatsapp}</label>
-        <input className="input" id="whatsapp" name="whatsapp" type="tel" autoComplete="tel" inputMode="tel" required />
-      </div>
+      {askWhatsapp && (
+        <div>
+          <label className="label" htmlFor="whatsapp">{dict.whatsapp}</label>
+          <input className="input" id="whatsapp" name="whatsapp" type="tel" autoComplete="tel" inputMode="tel" required />
+        </div>
+      )}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-start gap-2 text-sm text-zinc-600">
         <input type="checkbox" name="consent" className="mt-1" required />
-        <span>{dict.consent}</span>
+        <span>{askWhatsapp ? dict.consent : dict.consent_email}</span>
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <button className="btn w-full py-3 text-base" style={{ background: color }} disabled={state === "sending"}>

@@ -38,6 +38,9 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
       <p className="text-sm text-zinc-600">{tx.setup_intro}</p>
       {sp.saved && <Notice kind="ok">{tx.saved}</Notice>}
       {sp.error && <Notice kind="error">{String(sp.error)}</Notice>}
+      {s.webhook_last_rejected_at && (!s.webhook_last_received_at || s.webhook_last_rejected_at > s.webhook_last_received_at) && (
+        <Notice kind="error">{tx.ck_rejected}</Notice>
+      )}
 
       <section className="card">
         <h2 className="mb-3 font-semibold">{tx.check_title}</h2>

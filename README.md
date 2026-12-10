@@ -1,6 +1,6 @@
 # comment-to-dm
 
-Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They automatically get a DM with a link to your **vault** page. They leave name, email and WhatsApp, and the gift is **emailed** to them. You see everything in a small dashboard and can send every lead to your CRM.
+Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They automatically get a DM with a link to your **vault** page. They leave name, email (and WhatsApp, if you want it), and the gift is **emailed** to them. You see everything in a small dashboard and can send every lead to your CRM.
 
 - Uses Instagram's official **private reply** API: 1 DM per comment, no cold messages, no rate-limit tricks.
 - Only replies to the keyword. It never chats with your followers.
@@ -17,7 +17,7 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
 
 | Account | Why | Cost |
 |---|---|---|
-| Instagram **Professional** account (Business or Creator) | The account that posts the giveaway | Free |
+| Instagram **Professional** account (Business or Creator), **public** | The account that posts the giveaway | Free |
 | [Meta for Developers](https://developers.facebook.com) | Lets the app read comments and send DMs | Free |
 | [Supabase](https://supabase.com) | Database | Free plan |
 | [Vercel](https://vercel.com) | Hosts the dashboard and the vault page | Free (Hobby) |
@@ -52,21 +52,28 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
 
 ## Step 3 — Meta app (~20 min)
 
+Meta now sets up new apps with **Unified login** (Instagram or Facebook login, no Facebook Page needed). These steps follow it.
+
 1. Go to [developers.facebook.com/apps](https://developers.facebook.com/apps) → **Create app**.
    - Use case: **Manage messaging & content on Instagram**.
-   - Finish the wizard (app name can be anything).
-2. In the app, open **Instagram** → **API setup with Instagram login**.
-3. **1. Generate access tokens** → **Add account** → log in with your Instagram Professional account → **Generate token**. Copy the token.
-4. **3. Set up Instagram business login** → copy the **Instagram app secret**.
-5. In your dashboard **Setup** page, paste the token and the Instagram app secret → **Save**. "Instagram token valid" and "Account subscribed to comments" turn green.
-6. Back in Meta, **2. Configure webhooks**:
+   - When asked for a **business portfolio**, pick yours (every Instagram Professional account already has one). The Unified login tab only appears for apps owned by a business portfolio.
+2. In the app: **Use cases** → **Manage messaging & content on Instagram** → **Customize** → **API setup with Unified login**.
+3. **Configure your app** → **Create new configuration** → **Use this configuration**. In **Redirect URL** paste your site address from step 2 (like `https://comment-to-dm-xyz.vercel.app`) → **Save**.
+4. **Generate access tokens** → **Add account** → invite your Instagram account as **Instagram Tester**.
+   - Accept it on [instagram.com](https://www.instagram.com) (web): **Settings** → **Website permissions** → **Apps and websites** → **Tester invites**.
+   - Back in Meta, click **Generate token**, log in and copy the token. It is shown only once.
+5. **App settings** → **Basic** → **App secret** → **Show** → copy it.
+6. In your dashboard **Setup** page, paste the token and the app secret → **Save**. "Instagram token valid" and "Account subscribed to comments" turn green.
+7. Webhooks: in the left menu open **Webhooks** → choose the **Instagram** object.
    - **Callback URL** and **Verify token**: copy both from your Setup page.
    - Click **Verify and save**. "Webhook verified by Meta" turns green after you refresh Setup.
-   - In the field list, turn on **comments** (Subscribe).
-7. Allow DMs from connected tools (if this is off, every DM fails with error 200):
+   - Subscribe to the **comments** field.
+8. Allow DMs from connected tools (if this is off, every DM fails with error 200):
    - Instagram app → **Settings** → **Messages and story replies** → **Message controls** → **Connected tools** → **Allow access to messages** ON.
    - If you can't find it: [Meta Business Suite](https://business.facebook.com) → **Inbox** → ⚙️ → **Allow access to Instagram messages**.
-8. Go **Live**: **App settings** → **Basic** → add a **Privacy policy URL** (any page you control) → save → switch the app from **Development** to **Live** at the top. In Development mode Meta only sends comments from people who have a role in the app.
+9. Go **Live**: **App settings** → **Basic** → add a **Privacy policy URL** (any page you control) → save → switch the app from **Development** to **Live** at the top.
+
+> **App created before Meta's change?** If your app still shows **API setup with Instagram login**, it keeps working: generate the token there (it starts with `IGAA`), paste it with the **Instagram app secret** from that tab, and set the webhook in **2. Configure webhooks** of the same tab. The dashboard detects which kind of token you pasted.
 
 ## Step 4 — Gift email (Resend, ~10 min)
 
@@ -113,20 +120,31 @@ Header `X-Comment-To-DM-Signature: sha256=<HMAC-SHA256 of the raw body>` uses th
 - **Keyword matching** (per campaign): *Exact* (default): "eu quero!!" counts, "eu quero o link" doesn't. *Contains*: the keyword anywhere. *Contains or short request*: also "quero", "manda", "link".
 - **One DM per person per campaign.** Repeated comments are ignored.
 - **Never DMs you**: your own account and any handles listed in Setup are skipped.
-- **Retries**: a failed DM is retried for up to 7 days (Instagram's limit for private replies). Retries run when new comments arrive, once a day, and when you click **Process queue now**.
+- **Retries**: a failed DM is retried for up to 7 days (Instagram's limit for private replies). Errors that can never succeed (the person can't receive DMs, or the window closed) fail at once and get the public failure reply. Retries run when new comments arrive, once a day, and when you click **Process queue now**.
 - **Abuse limits**: the vault form accepts 5 submissions per IP every 10 minutes and 300 per campaign per hour. The IP comes from `x-forwarded-for`, which is trustworthy on Vercel; behind another host, make sure your proxy sets it.
+- **WhatsApp field**: on by default; untick *Ask for WhatsApp* in a campaign to ask only name and email.
 - **Alert**: if 3+ people commented in 48h and nobody got the DM, the dashboard shows a red alert.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Lead shows error `200: …` | Turn on **Allow access to messages** (step 3.7). Then click **Process queue now**. |
-| Lead shows error `190: …` | Token expired. Generate a new one (step 3.3) and paste it in Setup. Tokens are refreshed weekly by the daily job. |
+| Lead shows error `200: …` | Turn on **Allow access to messages** (step 3.8). Then click **Process queue now**. |
+| Lead shows error `190: …` | Token expired or revoked. Generate a new one (step 3.4) and paste it in Setup. Older `IGAA` tokens are refreshed weekly by the daily job. |
+| "this token shares N Instagram accounts" in Setup | During **Generate token**, share only the account that runs the giveaway, then paste the new token. |
+| Lead `failed` with `551` or `10` | Instagram won't let that person get a DM (privacy settings, or the 7-day window closed). The failure reply is posted on their comment asking them to message you. |
+| Red banner "invalid signature" in Setup | The app secret in Setup doesn't match the one Meta signs with. Paste the **App secret** from **App settings → Basic** (older Instagram-login apps: the Instagram app secret). |
 | Daily job | Runs at 09:00 UTC. On the Vercel Hobby plan it runs once a day with loose timing; retries also run on every new comment and when you click **Process queue now**. |
-| Nothing appears when someone comments | Check Setup: all items green? App **Live** (step 3.8)? `comments` subscribed? Is the post ticked in the campaign? |
+| Nothing appears when someone comments | Check Setup: all items green? Is the account **public**? App **Live** (step 3.9)? `comments` subscribed? Is the post ticked in the campaign? Still nothing from other people: request **Advanced Access** for `instagram_manage_comments` and `instagram_manage_messages` in **App Review** (Meta may ask for business verification). |
 | Email status `pending` with an error | Check the Resend key and that the sender domain is verified. |
 | "Missing SUPABASE_URL…" on the site | Env vars not set in Vercel → Project → Settings → Environment Variables, then redeploy. |
+
+## Updating
+
+1. Run the latest [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor **first**. It is safe to rerun and adds any new columns.
+2. Then sync your fork on GitHub (**Sync fork**) or redeploy in Vercel.
+
+Doing it in the other order can make vault pages return 404 until the SQL runs.
 
 ## Local development
 

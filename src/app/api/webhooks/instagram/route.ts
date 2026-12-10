@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { verifyMetaSignature, safeEqual } from "@/lib/crypto";
 import { getSettings, setSettings } from "@/lib/settings";
-import { handleComment, retryPendingLeads, type CommentEvent } from "@/lib/leads";
+import { handleComment, retryPendingLeads } from "@/lib/leads";
+import { extractCommentEvents, shouldRecordRejection } from "@/lib/webhook-payload";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -16,25 +17,17 @@ export async function GET(req: Request) {
   return new Response("forbidden", { status: 403 });
 }
 
-type MetaChange = { field: string; value: { id?: string; text?: string; from?: { id: string; username?: string }; media?: { id: string } } };
-type MetaPayload = { object?: string; entry?: { id: string; changes?: MetaChange[] }[] };
-
 export async function POST(req: Request) {
   const raw = await req.text();
   const s = await getSettings();
   if (!verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"), s.meta_app_secret ?? "")) {
+    if (shouldRecordRejection(s.webhook_last_rejected_at)) {
+      after(() => setSettings({ webhook_last_rejected_at: new Date().toISOString() }).catch(() => {}));
+    }
     return new Response("invalid signature", { status: 401 });
   }
-  const payload = JSON.parse(raw) as MetaPayload;
   const baseUrl = new URL(req.url).origin;
-  const events: CommentEvent[] = [];
-  for (const entry of payload.entry ?? []) {
-    for (const change of entry.changes ?? []) {
-      const v = change.value;
-      if (change.field !== "comments" || !v.id || !v.from?.id || !v.media?.id) continue;
-      events.push({ igUserId: entry.id, commentId: v.id, mediaId: v.media.id, text: v.text ?? "", fromId: v.from.id, fromUsername: v.from.username });
-    }
-  }
+  const events = extractCommentEvents(JSON.parse(raw));
   after(async () => {
     await setSettings({ webhook_last_received_at: new Date().toISOString() });
     for (const ev of events) {

@@ -51,6 +51,10 @@ export function CampaignForm({ action, campaign, defaults, tx, submit }: { actio
       <Field name="vault_description" label={tx.vault_description} value={c?.vault_description} area required={false} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field name="webhook_url" label={tx.webhook_url} value={c?.webhook_url} type="url" required={false} />
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="ask_whatsapp" defaultChecked={c?.ask_whatsapp ?? true} />
+          {tx.ask_whatsapp}
+        </label>
         <div>
           <label className="label" htmlFor="status">{tx.status}</label>
           <select className="input" id="status" name="status" defaultValue={c?.status ?? "active"}>
