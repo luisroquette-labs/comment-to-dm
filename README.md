@@ -7,7 +7,7 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
 - The gift link is never shown on the page. It only goes to the email the person typed.
 - Free to run for a single creator: Vercel (Hobby) + Supabase (Free) + Resend (Free).
 
-> Status: v1, Instagram only. X (Twitter) is planned.
+> Status: v1, Instagram only. X (Twitter) is planned. · Website: https://luisroquette-labs.github.io/comment-to-dm/
 
 ---
 
