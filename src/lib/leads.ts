@@ -88,7 +88,8 @@ export async function deliver(leadIn: Lead, campaign: Campaign, baseUrl: string)
     );
     if (!saved) {
       // DM went out but the DB write failed: pin the reservation so no retry sends a second DM.
-      await db().from("leads").update({ reserved_at: STUCK_RESERVATION, last_error: `sent_unconfirmed: ${messageId}` }).eq("id", lead.id);
+      const { error: pinError } = await db().from("leads").update({ reserved_at: STUCK_RESERVATION, last_error: `sent_unconfirmed: ${messageId}` }).eq("id", lead.id);
+      if (pinError) console.error("[deliver] DM sent but lead not recorded", lead.id, messageId, pinError.message);
       return "delivered:unconfirmed";
     }
     if (!lead.public_reply_done) {
@@ -134,6 +135,7 @@ export async function retryPendingLeads(baseUrl: string, limit = 10): Promise<{ 
     .select("*, campaigns(*)")
     .eq("status", "commented")
     .gte("created_at", windowStart)
+    .or(`reserved_at.is.null,reserved_at.lt.${STUCK_RESERVATION}`)
     .lt("updated_at", cooldown)
     .order("updated_at", { ascending: true })
     .limit(limit);
