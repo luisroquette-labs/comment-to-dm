@@ -35,11 +35,19 @@ export async function setSettings(values: Partial<Record<SettingKey, string>>): 
 
 export async function ensureGeneratedSecrets(): Promise<Partial<Record<SettingKey, string>>> {
   const s = await getSettings();
-  const missing: Partial<Record<SettingKey, string>> = {};
-  if (!s.webhook_verify_token) missing.webhook_verify_token = randomToken(16);
-  if (!s.webhook_signing_secret) missing.webhook_signing_secret = randomToken(24);
-  if (Object.keys(missing).length) await setSettings(missing);
-  return { ...s, ...missing };
+  if (s.webhook_verify_token && s.webhook_signing_secret) return s;
+  const now = new Date().toISOString();
+  const { error } = await db()
+    .from("settings")
+    .upsert(
+      [
+        { key: "webhook_verify_token", value: randomToken(16), updated_at: now },
+        { key: "webhook_signing_secret", value: randomToken(24), updated_at: now },
+      ],
+      { onConflict: "key", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(`settings: ${error.message}`);
+  return getSettings();
 }
 
 export function ownedHandles(s: Partial<Record<SettingKey, string>>): string[] {

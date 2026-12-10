@@ -1,6 +1,7 @@
 import "server-only";
 
-const GRAPH = "https://graph.instagram.com/v24.0";
+// INSTAGRAM_GRAPH_URL exists only to point end-to-end tests at a mock Graph API.
+const GRAPH = process.env.INSTAGRAM_GRAPH_URL ?? "https://graph.instagram.com/v24.0";
 
 export type GraphResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: number };
 
