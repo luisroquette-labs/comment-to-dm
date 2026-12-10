@@ -22,6 +22,6 @@ These need your own login, so the agent will pause and ask:
 
 1. Create the Supabase, Vercel, Meta for Developers and Resend accounts.
 2. Copy the Supabase **secret** key (Project Settings → API Keys) and give it to the agent or paste it in Vercel. Most agent connectors can't read this key.
-3. In the Meta app: **Add account** with your Instagram login, and switch the app to **Live**.
+3. In the Meta app (**API setup with Unified login**): accept the Instagram Tester invite on instagram.com, click **Generate token** and log in, then switch the app to **Live**.
 4. In Instagram: turn on **Allow access to messages** for connected tools.
 5. Add the DNS records for your email domain in your domain provider.
