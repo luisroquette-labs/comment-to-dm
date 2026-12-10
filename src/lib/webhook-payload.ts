@@ -19,3 +19,8 @@ export function extractCommentEvents(payload: unknown): CommentEvent[] {
   }
   return events;
 }
+
+// One write per minute at most, so a flood of unsigned requests cannot hammer the settings row.
+export function shouldRecordRejection(lastRejectedAt: string | undefined, now = Date.now()): boolean {
+  return !lastRejectedAt || now - new Date(lastRejectedAt).getTime() > 60_000;
+}

@@ -131,12 +131,20 @@ Header `X-Comment-To-DM-Signature: sha256=<HMAC-SHA256 of the raw body>` uses th
 |---|---|
 | Lead shows error `200: …` | Turn on **Allow access to messages** (step 3.8). Then click **Process queue now**. |
 | Lead shows error `190: …` | Token expired or revoked. Generate a new one (step 3.4) and paste it in Setup. Older `IGAA` tokens are refreshed weekly by the daily job. |
+| "this token shares N Instagram accounts" in Setup | During **Generate token**, share only the account that runs the giveaway, then paste the new token. |
 | Lead `failed` with `551` or `10` | Instagram won't let that person get a DM (privacy settings, or the 7-day window closed). The failure reply is posted on their comment asking them to message you. |
 | Red banner "invalid signature" in Setup | The app secret in Setup doesn't match the one Meta signs with. Paste the **App secret** from **App settings → Basic** (older Instagram-login apps: the Instagram app secret). |
 | Daily job | Runs at 09:00 UTC. On the Vercel Hobby plan it runs once a day with loose timing; retries also run on every new comment and when you click **Process queue now**. |
 | Nothing appears when someone comments | Check Setup: all items green? Is the account **public**? App **Live** (step 3.9)? `comments` subscribed? Is the post ticked in the campaign? Still nothing from other people: request **Advanced Access** for `instagram_manage_comments` and `instagram_manage_messages` in **App Review** (Meta may ask for business verification). |
 | Email status `pending` with an error | Check the Resend key and that the sender domain is verified. |
 | "Missing SUPABASE_URL…" on the site | Env vars not set in Vercel → Project → Settings → Environment Variables, then redeploy. |
+
+## Updating
+
+1. Run the latest [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor **first**. It is safe to rerun and adds any new columns.
+2. Then sync your fork on GitHub (**Sync fork**) or redeploy in Vercel.
+
+Doing it in the other order can make vault pages return 404 until the SQL runs.
 
 ## Local development
 

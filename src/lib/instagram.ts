@@ -40,19 +40,31 @@ export async function getMe(token: string): Promise<GraphResult<{ user_id: strin
   if (isInstagramLoginToken(token)) return call<{ user_id: string; username: string }>("/me?fields=user_id,username", token);
   const res = await call<{ data: { id: string; username: string }[] }>("/me/assigned_instagram_accounts?fields=id,username", token);
   if (!res.ok) return res;
-  const account = res.data.data?.[0];
-  if (!account) return { ok: false, status: 200, error: "no Instagram account was shared with this token" };
+  const accounts = res.data.data ?? [];
+  if (accounts.length === 0) return { ok: false, status: 0, error: "no Instagram account was shared with this token" };
+  if (accounts.length > 1) {
+    return {
+      ok: false,
+      status: 0,
+      error: `this token shares ${accounts.length} Instagram accounts (${accounts.map((a) => "@" + a.username).join(", ")}). Generate a token that shares only the giveaway account.`,
+    };
+  }
+  const account = accounts[0];
   return { ok: true, data: { user_id: account.id, username: account.username } };
 }
 
-export function subscribeApp(token: string, igUserId: string) {
+const IG_ID = /^\d+$/;
+
+export function subscribeApp(token: string, igUserId: string): Promise<GraphResult<{ success: boolean }>> {
+  if (!isInstagramLoginToken(token) && !IG_ID.test(igUserId)) return Promise.resolve({ ok: false, status: 0, error: "missing Instagram account id" });
   const owner = isInstagramLoginToken(token) ? "me" : igUserId;
   return call<{ success: boolean }>(`/${owner}/subscribed_apps?subscribed_fields=comments`, token, { method: "POST" });
 }
 
 export type Media = { id: string; caption?: string; permalink: string; thumbnail_url?: string; media_url?: string; media_type: string; timestamp: string };
 
-export function listMedia(token: string, igUserId: string) {
+export function listMedia(token: string, igUserId: string): Promise<GraphResult<{ data: Media[] }>> {
+  if (!isInstagramLoginToken(token) && !IG_ID.test(igUserId)) return Promise.resolve({ ok: false, status: 0, error: "missing Instagram account id" });
   const owner = isInstagramLoginToken(token) ? "me" : igUserId;
   return call<{ data: Media[] }>(`/${owner}/media?fields=id,caption,permalink,thumbnail_url,media_url,media_type,timestamp&limit=24`, token);
 }

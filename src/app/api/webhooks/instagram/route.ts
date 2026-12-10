@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { verifyMetaSignature, safeEqual } from "@/lib/crypto";
 import { getSettings, setSettings } from "@/lib/settings";
 import { handleComment, retryPendingLeads } from "@/lib/leads";
-import { extractCommentEvents } from "@/lib/webhook-payload";
+import { extractCommentEvents, shouldRecordRejection } from "@/lib/webhook-payload";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -21,7 +21,9 @@ export async function POST(req: Request) {
   const raw = await req.text();
   const s = await getSettings();
   if (!verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"), s.meta_app_secret ?? "")) {
-    await setSettings({ webhook_last_rejected_at: new Date().toISOString() });
+    if (shouldRecordRejection(s.webhook_last_rejected_at)) {
+      after(() => setSettings({ webhook_last_rejected_at: new Date().toISOString() }).catch(() => {}));
+    }
     return new Response("invalid signature", { status: 401 });
   }
   const baseUrl = new URL(req.url).origin;
