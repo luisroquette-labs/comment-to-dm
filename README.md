@@ -27,12 +27,15 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
 
 ## Step 1 — Database (Supabase, ~5 min)
 
-1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard). Save the database password somewhere; you won't need it here.
-2. Open **SQL Editor** → **New query**. Paste the full contents of [`supabase/schema.sql`](supabase/schema.sql) → **Run**. You should see "Success. No rows returned".
+1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard). Pick the region closest to your audience (for Brazil: **South America (São Paulo)**). Save the database password somewhere; you won't need it here.
+   > Free plan projects pause after a week without activity, and a paused database means no DMs. Open the dashboard at least weekly, or use a paid plan for always-on campaigns.
+2. Open **SQL Editor** → **New query**. Paste the full contents of [`supabase/schema.sql`](supabase/schema.sql) → **Run**. You should see "Success. No rows returned". Running it again is safe.
 3. Open **Project Settings** → **Data API** and copy the **Project URL**.
-4. Open **Project Settings** → **API Keys** and copy the **service_role** key (or the **secret** key). Keep it private: it has full access to your data.
+4. Open **Project Settings** → **API Keys** and copy the **secret** key (starts with `sb_secret_`). On older projects use the **service_role** key from the **Legacy API keys** tab. Either works. Keep it private: it has full access to your data.
 
 ## Step 2 — Put it online (Vercel, ~5 min)
+
+**Option A — button** (easiest):
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fluisroquette-labs%2Fcomment-to-dm&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,ADMIN_PASSWORD,CRON_SECRET&envDescription=See%20README%20step%202&envLink=https%3A%2F%2Fgithub.com%2Fluisroquette-labs%2Fcomment-to-dm%23step-2--put-it-online-vercel-5-min)
 
@@ -44,6 +47,8 @@ Someone comments a keyword (like **"EU QUERO"**) on your Instagram post. They au
    - `CRON_SECRET`: any long random text (for example, mash the keyboard for 30 characters).
 3. Click **Deploy** and wait ~2 minutes. Open the site address Vercel gives you (like `https://comment-to-dm-xyz.vercel.app`).
 4. Sign in with your `ADMIN_PASSWORD`. You land on **Setup**. Keep this tab open.
+
+**Option B — without the button** (for AI agents, forks or private copies): fork or copy the repo to your GitHub → in Vercel **Add New… → Project** → import it → open **Environment Variables** and add the same 4 variables → **Deploy**.
 
 ## Step 3 — Meta app (~20 min)
 
@@ -118,6 +123,7 @@ Header `X-Comment-To-DM-Signature: sha256=<HMAC-SHA256 of the raw body>` uses th
 |---|---|
 | Lead shows error `200: …` | Turn on **Allow access to messages** (step 3.7). Then click **Process queue now**. |
 | Lead shows error `190: …` | Token expired. Generate a new one (step 3.3) and paste it in Setup. Tokens are refreshed weekly by the daily job. |
+| Daily job | Runs at 09:00 UTC. On the Vercel Hobby plan it runs once a day with loose timing; retries also run on every new comment and when you click **Process queue now**. |
 | Nothing appears when someone comments | Check Setup: all items green? App **Live** (step 3.8)? `comments` subscribed? Is the post ticked in the campaign? |
 | Email status `pending` with an error | Check the Resend key and that the sender domain is verified. |
 | "Missing SUPABASE_URL…" on the site | Env vars not set in Vercel → Project → Settings → Environment Variables, then redeploy. |
@@ -125,7 +131,7 @@ Header `X-Comment-To-DM-Signature: sha256=<HMAC-SHA256 of the raw body>` uses th
 ## Local development
 
 ```bash
-cp .env.example .env.local   # fill the 4 values
+cp .env.example .env.local   # the file starts with a dot; fill the 4 values
 npm install
 npm run dev                   # http://localhost:3000
 npm run preflight:ci          # typecheck + lint + tests
