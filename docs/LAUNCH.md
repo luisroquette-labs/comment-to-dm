@@ -18,7 +18,7 @@ Turn Instagram comments into email leads, free & open source
 
 ## Description (max 260 characters)
 
-Someone comments your keyword on Instagram, gets one DM with your gift page, leaves their email and the gift lands in their inbox. Leads go to your dashboard and CRM. Self-hosted on free plans, official Instagram API, MIT licensed.
+Someone comments your keyword on Instagram, gets one DM with your gift page, leaves their email and the gift lands in their inbox. Leads go to your dashboard and CRM. Self-hosted on vendor free plans (limits apply), official Instagram API, MIT licensed.
 
 ## Topics
 
@@ -49,7 +49,7 @@ comment-to-dm is the free, open-source version:
 3. They leave name and email (WhatsApp optional) with clear consent
 4. The gift is emailed from your own domain, and the lead goes to your CRM through a signed webhook
 
-It runs on Vercel, Supabase and Resend free plans, uses only Instagram's official API, and has a dashboard with the full funnel. There's even a prompt so Claude Code, Codex or Cursor can do the setup for you.
+It's built to run on the free plans of Vercel, Supabase and Resend (limits apply), uses only Instagram's official API, and has a dashboard with the full funnel. There's even a prompt so Claude Code, Codex or Cursor can do the setup for you.
 
 I'd love feedback on the setup flow. What would stop you from running your next giveaway with it?
 
